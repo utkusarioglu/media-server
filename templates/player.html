@@ -1,0 +1,137 @@
+<!doctype html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{title}}</title>
+    <script>
+      function videoFullscreen() {
+        const video = document.querySelector("video");
+        try {
+          video.requestFullscreen().then(() => {
+            console.log("video full");
+          }).catch((e) => {console.log("vide full went wrong", e)})
+        } catch(e) {
+          console.log("vi", e);
+        }
+      }
+
+      function videoExitFullscreen() {
+        try {
+          document.exitFullscreen().then(() => {
+            console.log("video exit");
+          });
+        } catch(e) {
+          console.log("exit", e);          
+        }
+      }
+
+      function togglePlayback() {
+        const video = document.querySelector("video");
+
+        if (video.paused) {
+          video.play();
+        } else {
+          video.pause();
+        }
+      }
+
+      window.onStartPlay = videoFullscreen;
+      window.onPausePlay = videoExitFullscreen;
+      window.togglePlayback = togglePlayback;
+    </script>
+    <style>
+      body { 
+        font-family: sans-serif; 
+        padding: 0; 
+        margin: 0;
+        background-color: black;
+        color: #bbb;
+        height: 100svh;
+        display: grid;
+        grid-template-rows: max-content 1fr max-content;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        color: #f1a500;
+        white-space: nowrap;
+      }
+      .nav-container {
+        display: flex;
+      }
+      button {
+        border: none;
+        background-color: #202020;
+        color: #f1a500;
+        padding-inline: 1rem;
+        cursor: pointer;
+      }
+      .nav-up {
+        border-radius: 0.5rem;
+      }
+      .nav-back {
+        border-top-left-radius: 0.5rem;
+        border-bottom-left-radius: 0.5rem;
+      }
+      .nav-forward {
+        border-top-right-radius: 0.5rem;
+        border-bottom-right-radius: 0.5rem;
+      }
+
+      .title-container {
+        overflow-y: scroll;
+        scrollbar-width: none;
+      }
+      nav {
+        display: flex;
+        gap: 0.5rem;
+        padding: 1rem;
+        overflow: hidden;
+      }
+    </style>
+    <style>
+      video {
+        width: 100%;
+        height: 100%;
+        /* max-height: 85vh; */
+        background: #000;
+      }
+      a { color: #9cf; }
+      .bottom {
+        display: flex;
+        justify-content: center;
+      }
+      .prev-vid,
+      .next-vid {
+        background-color: #101010;
+        padding: 0.5rem 1rem;
+        color:  white;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <button class="nav-up" onclick="window.location.assign('/')">▲</button>
+      <div class="nav-container">
+        <button class="nav-back" onclick="window.navigation.back()">◀</button>
+        <button class="nav-forward" onclick="window.navigation.forward()">▶</button>
+      </div>
+      <div class="title-container">
+        <h1>{{title}}</h1>
+      </div>
+    </nav>
+    <video 
+      controls 
+      onplay="window.onStartPlay()"
+      onpause="window.onPausePlay()"
+      onclick="alert('click')"
+    >
+      <source src="{{src}}" type="video/mp4">
+    </video>
+    </body>
+    <div class="bottom">
+      <button class="prev-vid" onclick='window.location.assign({{prev_url|tojson}})'>Prev</button>
+      <button class="next-vid" onclick='window.location.assign({{next_url|tojson}})'>Next</button>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Media server</title>
+    <style>
+      body { 
+        font-family: sans-serif; 
+        padding: 0;
+        margin: 0;
+        background-color: #151515;
+        color: #bbb;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        color: #f1a500;
+      }
+      button {
+        border: none;
+        background-color: #202020;
+        color: #f1a500;
+        border-radius: 0.5rem;
+        padding-inline: 1rem;
+        cursor: pointer;
+      }
+      nav {
+        display: flex;
+        gap: 1rem;
+        padding: 1rem;
+      }
+    </style>
+    <style>
+      li { 
+        list-style-type: decimal;
+        list-style-position: inside;
+        margin-bottom: 0.5rem;
+        padding: 1rem; 
+        background-color: #202020;
+        border-radius: 0.5rem;
+        overflow: hidden;
+        word-break: break-all;
+        line-height: 1.3em;
+        &::marker {
+          color: #444;
+        }
+      }
+      ol {
+        padding-block: 0;
+        padding-inline: 1rem;
+        margin: 0;
+      }
+      a {
+        color: #bbb;
+        text-decoration: none;
+        &:visited {
+          color: #f1a500;
+        }
+        &:hover {
+          text-decoration: underline !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <button onclick="window.navigation.back()"><</button>
+      <button onclick="window.navigation.forward()">></button>
+      <h1>{{title}}</h1>
+    </nav>
+    <ol>{{entries}}</ol>
+  </body>
+</html>

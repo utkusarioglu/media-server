@@ -1,4 +1,3 @@
-
 import html
 import mimetypes
 import re
@@ -12,6 +11,10 @@ from media import (
     UnsupportedMediaError,
     prepare_video,
 )
+
+from jinja2 import Environment, FileSystemLoader
+
+env = Environment(loader=FileSystemLoader("templates"))
 
 
 CHUNK_SIZE = 64 * 1024
@@ -29,49 +32,54 @@ def safe_path(url_path: str) -> Path | None:
     return target
 
 
-def player_page(video_url: str, title: str) -> bytes:
+def player_page(
+    video_url: str,
+    title: str,
+    prev_url: str | None = None,
+    next_url: str | None = None,
+) -> bytes:
     safe_title = html.escape(title)
-
-    content = f"""<!doctype html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{safe_title}</title>
-  <style>
-    body {{
-      margin: 0;
-      padding: 1rem;
-      background: #111;
-      color: #eee;
-      font-family: sans-serif;
-    }}
-    video {{
-      width: 100%;
-      max-height: 85vh;
-      background: #000;
-    }}
-    a {{ color: #9cf; }}
-  </style>
-</head>
-<body>
-  <p><a href="/">Directory</a></p>
-  <h3>{safe_title}</h3>
-  <video controls autoplay playsinline>
-    <source src="{html.escape(video_url, quote=True)}" type="video/mp4">
-  </video>
-</body>
-</html>"""
-
+    src = html.escape(video_url, quote=False)
+    content = env.get_template("player.html").render(
+        title=safe_title,
+        src=src,
+        prev_url=prev_url,
+        next_url=next_url,
+    )
     return content.encode("utf-8")
+
+
+def relevant_files(directory: Path):
+    entries = []
+
+    for item in sorted(
+        directory.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())
+    ):
+        if item.name == ".mp4-cache":
+            continue
+        relative = item.relative_to(ROOT).as_posix()
+        href = "/" + quote(relative, safe="/")
+
+        if item.is_file() and item.suffix.lower() in VIDEO_EXTENSIONS:
+            href += "?player"
+        entries.append(
+            {
+                "href": href,
+                "item": item,
+                "relative": relative,
+            }
+        )
+    return entries
 
 
 def directory_page(directory: Path) -> bytes:
     entries = []
 
-    for item in sorted(directory.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
+    for item in sorted(
+        directory.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())
+    ):
         if item.name == ".mp4-cache":
             continue
-
         relative = item.relative_to(ROOT).as_posix()
         href = "/" + quote(relative, safe="/")
 
@@ -81,24 +89,16 @@ def directory_page(directory: Path) -> bytes:
         label = item.name + ("/" if item.is_dir() else "")
         entries.append(
             f'<li><a href="{html.escape(href, quote=True)}">'
-            f'{html.escape(label)}</a></li>'
+            f"{html.escape(label)}</a></li>"
         )
-
-    content = f"""<!doctype html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Media server</title>
-  <style>
-    body {{ font-family: sans-serif; padding: 1rem; }}
-    li {{ margin: .5rem 0; }}
-  </style>
-</head>
-<body>
-  <h2>{html.escape(directory.relative_to(ROOT).as_posix() or "/")}</h2>
-  <ul>{''.join(entries)}</ul>
-</body>
-</html>"""
+    if directory == ROOT:
+        current_path = ROOT
+    else:
+        current_path = directory.relative_to(ROOT)
+    content = env.get_template("index.html").render(
+        title=html.escape(current_path.as_posix()),
+        entries="".join(entries),
+    )
 
     return content.encode("utf-8")
 
@@ -138,11 +138,30 @@ class MediaHandler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
 
+        relevant = relevant_files(path.parent)
+        curr_idx = None
+        for i, e in enumerate(relevant):
+            if e["item"] == path:
+                curr_idx = i
+        assert curr_idx
+        if curr_idx > 0:
+            prev_url = relevant[curr_idx - 1]["href"]
+        if curr_idx + 1 < len(relevant):
+            next_url = relevant[curr_idx + 1]["href"]
+        # prev_idx = curr_idx - 1
+        # next_idx = curr_idx + 1
+        # print("pppp", curr_idx, prev_idx, next_idx)
+
         if path.suffix.lower() in VIDEO_EXTENSIONS:
             if urlsplit(self.path).query == "player":
                 relative = path.relative_to(ROOT).as_posix()
                 video_url = "/" + quote(relative, safe="/") + "?video"
-                body = player_page(video_url, path.name)
+                body = player_page(
+                    video_url,
+                    path.name,
+                    prev_url,
+                    next_url,
+                )
 
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -171,16 +190,14 @@ class MediaHandler(BaseHTTPRequestHandler):
             content_type = (
                 "video/mp4"
                 if cached
-                else mimetypes.guess_type(playable.name)[0] or "application/octet-stream"
+                else mimetypes.guess_type(playable.name)[0]
+                or "application/octet-stream"
             )
 
             self.serve_file(playable, content_type, send_body)
             return
 
-        content_type = (
-            mimetypes.guess_type(path.name)[0]
-            or "application/octet-stream"
-        )
+        content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         self.serve_file(path, content_type, send_body)
 
     def serve_file(self, path: Path, content_type: str, send_body: bool):
@@ -274,4 +291,3 @@ def run():
         print("\nStopping server")
     finally:
         server.server_close()
-
