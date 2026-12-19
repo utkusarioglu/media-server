@@ -1,0 +1,18 @@
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "media-server"
+version = "0.1.0"
+description = "Lightweight HTTP video streaming server with on-demand FFmpeg remuxing"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+media-server = "media_server.server:run"
+
+[tool.setuptools.packages.find]
+include = ["media_server*"]
+
